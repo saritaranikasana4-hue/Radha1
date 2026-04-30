@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radha Rani Collection</title>
+
+<style>
+:root { --primary:#be185d; --green:#25D366; }
+
+body { font-family: Arial; margin:0; background:#f5f5f5; }
+
+header {
+  background:var(--primary);
+  color:white;
+  text-align:center;
+  padding:15px;
+}
+
+.search-box { padding:10px; }
+input { width:100%; padding:10px; margin:5px 0; }
+
+.catalog {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:15px;
+  padding:10px;
+}
+
+.item {
+  background:white;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.item img { width:100%; height:250px; object-fit:cover; }
+
+.info { padding:10px; }
+.price { color:var(--primary); font-weight:bold; }
+
+button {
+  width:100%;
+  padding:10px;
+  background:black;
+  color:white;
+  border:none;
+}
+
+.admin { padding:10px; background:#eee; }
+#upload { display:none; }
+
+.cart {
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:white;
+  padding:10px;
+  border-top:2px solid var(--primary);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>Radha Rani Collection</h2>
+<p>Kurti, Saree, Ladies Wear & Children Wear</p>
+</header>
+
+<div class="search-box">
+<input type="text" placeholder="Search..." onkeyup="search(this.value)">
+</div>
+
+<div class="admin">
+<input type="password" id="pass" placeholder="Admin Password">
+<button onclick="login()">Login</button>
+
+<div id="upload">
+<input type="text" id="name" placeholder="Product Name">
+<input type="number" id="price" placeholder="Price">
+<input type="file" id="img" multiple>
+<button onclick="addProduct()">Add Product</button>
+</div>
+</div>
+
+<div class="catalog" id="shop"></div>
+
+<div class="cart">
+Total: ₹<span id="total">0</span>
+<button onclick="order()">Order on WhatsApp</button>
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let cart = [];
+
+function login(){
+  if(document.getElementById("pass").value === "1234"){
+    document.getElementById("upload").style.display="block";
+  } else {
+    alert("Wrong password");
+  }
+}
+
+function addProduct(){
+  let name = document.getElementById("name").value;
+  let price = document.getElementById("price").value;
+  let files = document.getElementById("img").files;
+
+  if(!name || !price || files.length===0){
+    alert("Fill all details");
+    return;
+  }
+
+  let imgs = [];
+  let count = files.length;
+
+  for(let file of files){
+    let reader = new FileReader();
+    reader.onload = function(e){
+      imgs.push(e.target.result);
+      if(imgs.length === count){
+        products.push({id:Date.now(), name, price, imgs});
+        localStorage.setItem("products", JSON.stringify(products));
+        render();
+      }
+    }
+    reader.readAsDataURL(file);
+  }
+}
+
+function render(data = products){
+  let shop = document.getElementById("shop");
+  shop.innerHTML = "";
+
+  data.forEach(p=>{
+    shop.innerHTML += `
+    <div class="item">
+      ${p.imgs.map(i=>`<img src="${i}">`).join("")}
+      <div class="info">
+        <h3>${p.name}</h3>
+        <div class="price">₹${p.price}</div>
+        <button onclick="addToCart(${p.id})">Add to Cart</button>
+        <button onclick="deleteProduct(${p.id})" style="background:red">Delete</button>
+      </div>
+    </div>`;
+  });
+}
+
+function deleteProduct(id){
+  products = products.filter(p=>p.id!==id);
+  localStorage.setItem("products", JSON.stringify(products));
+  render();
+}
+
+function addToCart(id){
+  let p = products.find(x=>x.id===id);
+  cart.push(p);
+  updateCart();
+}
+
+function updateCart(){
+  let total = cart.reduce((s,i)=>s+parseInt(i.price),0);
+  document.getElementById("total").innerText = total;
+}
+
+function order(){
+  let msg = cart.map(i=>i.name+" ₹"+i.price).join("\n");
+  let url = "https://wa.me/919760883324?text="+encodeURIComponent(msg);
+  window.open(url);
+}
+
+function search(q){
+  let filtered = products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));
+  render(filtered);
+}
+
+render();
+</script>
+
+</body>
+</html>
